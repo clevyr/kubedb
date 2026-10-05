@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"io"
+	"slices"
 	"strings"
 	"testing"
 
@@ -195,6 +196,39 @@ func TestRestore_copy(t *testing.T) {
 			_, err := action.copy(w, tt.args.r)
 			tt.wantErr(t, err)
 			assert.Equal(t, tt.want, w.String())
+		})
+	}
+}
+
+func Test_copyVerifiedGzip(t *testing.T) {
+	gz := func(s string) []byte {
+		var buf bytes.Buffer
+		gzw := gzip.NewWriter(&buf)
+		_, err := gzw.Write([]byte(s))
+		require.NoError(t, err)
+		require.NoError(t, gzw.Close())
+		return buf.Bytes()
+	}
+	first, second := gz("select 1;\n"), gz("select 2;\n")
+
+	tests := []struct {
+		name    string
+		input   []byte
+		wantErr require.ErrorAssertionFunc
+	}{
+		{"valid", first, require.NoError},
+		{"multistream", slices.Concat(first, second), require.NoError},
+		{"truncated", first[:len(first)-4], require.Error},
+		{"truncated second stream", slices.Concat(first, second[:5]), require.Error},
+		{"not gzip", []byte("select 1;\n"), require.Error},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var w bytes.Buffer
+			n, err := copyVerifiedGzip(&w, bytes.NewReader(tt.input))
+			tt.wantErr(t, err)
+			assert.Equal(t, int64(w.Len()), n)
+			assert.True(t, bytes.HasPrefix(tt.input, w.Bytes()), "output should be passed through unmodified")
 		})
 	}
 }

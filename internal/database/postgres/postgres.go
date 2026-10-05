@@ -117,6 +117,11 @@ func (Postgres) DatabaseDropQuery(_ string) string {
 
 func (Postgres) AnalyzeQuery() string { return "analyze;" }
 
+func (Postgres) BeginQuery() string { return "begin;\n" }
+
+// CommitQuery starts with a newline in case the input does not end with one.
+func (Postgres) CommitQuery() string { return "\ncommit;\n" }
+
 func (db Postgres) PodFilters() filter.Filter {
 	return filter.Or{
 		db.baseQuery(),
@@ -401,6 +406,11 @@ func (db Postgres) RestoreCommand(conf *conftypes.Restore, inputFormat sqlformat
 		if !conf.Quiet {
 			cmd.Push("--verbose")
 		}
+		// Plain SQL restores are wrapped in a transaction by the restore action instead,
+		// since psql would commit a truncated input when it reaches EOF.
+		if conf.SingleTransaction {
+			cmd.Push("--single-transaction")
+		}
 	} else {
 		cmd = db.newCmd(conf.Global, "psql")
 		if conf.Quiet {
@@ -412,9 +422,6 @@ func (db Postgres) RestoreCommand(conf *conftypes.Restore, inputFormat sqlformat
 	}
 	if conf.Quiet {
 		cmd.Unshift(command.NewEnv("PGOPTIONS", "-c client_min_messages=WARNING"))
-	}
-	if conf.SingleTransaction {
-		cmd.Push("--single-transaction")
 	}
 	return cmd
 }

@@ -85,6 +85,13 @@ type DBTableLister interface {
 	TableListQuery() string
 }
 
+// DBTransactioner is implemented by dialects that restore plain SQL in a single transaction.
+// The commit query is only sent once the entire input has been read successfully.
+type DBTransactioner interface {
+	BeginQuery() string
+	CommitQuery() string
+}
+
 type DBAnalyzer interface {
 	AnalyzeQuery() string
 }

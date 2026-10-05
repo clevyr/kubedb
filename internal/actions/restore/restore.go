@@ -1,6 +1,7 @@
 package restore
 
 import (
+	"bufio"
 	"compress/gzip"
 	"context"
 	"fmt"
@@ -93,6 +94,20 @@ func (action Restore) Run(ctx context.Context) error { //nolint:gocognit
 
 		w := io.MultiWriter(pw, bar)
 
+		// psql commits at EOF, so a truncated input would be partially restored.
+		// Instead, the transaction is only committed once the entire input is read.
+		tx, ok := action.Dialect.(conftypes.DBTransactioner)
+		if !ok || !action.SingleTransaction || action.Format == sqlformat.Custom {
+			tx = nil
+		}
+		if tx != nil {
+			n, err := action.copy(w, strings.NewReader(tx.BeginQuery()))
+			written.Add(n)
+			if err != nil {
+				return err
+			}
+		}
+
 		// Clean database
 		if action.Clean && action.Format != sqlformat.Custom {
 			if db, ok := action.Dialect.(conftypes.DBDatabaseDropper); ok {
@@ -108,25 +123,14 @@ func (action Restore) Run(ctx context.Context) error { //nolint:gocognit
 
 		// Main restore
 		actionLog.Info("Restoring database")
-		switch action.Format {
-		case sqlformat.Gzip, sqlformat.Unknown:
-			if !action.RemoteGzip {
-				var err error
-				if f, err = gzip.NewReader(f); err != nil {
-					return err
-				}
-				defer func(f io.ReadCloser) {
-					_ = f.Close()
-				}(f)
-			}
+		n, err := action.copyInput(w, f)
+		written.Add(n)
+		if err != nil {
+			return err
+		}
 
-			n, err := io.Copy(w, f) //nolint:gosec
-			written.Add(n)
-			if err != nil {
-				return err
-			}
-		case sqlformat.Plain, sqlformat.Custom:
-			n, err := action.copy(w, f)
+		if tx != nil {
+			n, err := action.copy(w, strings.NewReader(tx.CommitQuery()))
 			written.Add(n)
 			if err != nil {
 				return err
@@ -231,6 +235,53 @@ func (action Restore) copy(w io.Writer, r io.Reader) (int64, error) {
 	}
 
 	n, err := io.Copy(w, r)
+	return n, err
+}
+
+// copyInput copies the input file to w, handling decompression based on the format.
+func (action Restore) copyInput(w io.Writer, f io.Reader) (int64, error) {
+	switch action.Format {
+	case sqlformat.Gzip, sqlformat.Unknown:
+		if action.RemoteGzip {
+			return copyVerifiedGzip(w, f)
+		}
+		gzr, err := gzip.NewReader(f)
+		if err != nil {
+			return 0, err
+		}
+		defer func() {
+			_ = gzr.Close()
+		}()
+		return io.Copy(w, gzr) //nolint:gosec
+	case sqlformat.Plain, sqlformat.Custom:
+		return action.copy(w, f)
+	default:
+		return 0, nil
+	}
+}
+
+// copyVerifiedGzip copies compressed data from r to w as-is,
+// returning an error if it does not decompress cleanly.
+// The bytes are written as the decompressor reads them, similar to hashing with a TeeReader.
+func copyVerifiedGzip(w io.Writer, r io.Reader) (int64, error) {
+	cw := &countWriter{w: w}
+	// Without a larger buffer, gzip.NewReader reads (and w receives) 4 KiB at a time
+	gzr, err := gzip.NewReader(bufio.NewReaderSize(io.TeeReader(r, cw), 32<<10))
+	if err != nil {
+		return cw.n, err
+	}
+	_, err = io.Copy(io.Discard, gzr) //nolint:gosec
+	return cw.n, err
+}
+
+type countWriter struct {
+	w io.Writer
+	n int64
+}
+
+func (c *countWriter) Write(p []byte) (int, error) {
+	n, err := c.w.Write(p)
+	c.n += int64(n)
 	return n, err
 }
 

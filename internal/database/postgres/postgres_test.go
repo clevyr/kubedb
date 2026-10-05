@@ -582,6 +582,17 @@ func TestPostgres_RestoreCommand(t *testing.T) {
 			),
 		},
 		{
+			"single-transaction-plain",
+			args{
+				&conftypes.Restore{
+					SingleTransaction: true,
+					Global:            &conftypes.Global{Host: "1.1.1.1", Database: "d", Username: "u", Password: "p"},
+				},
+				sqlformat.Plain,
+			},
+			command.NewBuilder(pgpassword, "psql", "--host=1.1.1.1", "--username=u", "--dbname=d"),
+		},
+		{
 			"custom clean",
 			args{
 				&conftypes.Restore{
