@@ -202,11 +202,10 @@ func (action Dump) buildCommand() (*command.Builder, error) {
 	if action.Opts != "" {
 		cmd.PushOpts(command.Split(action.Opts))
 	}
-	cmd.Unshift(command.Raw("{"))
-	cmd.Push(command.Raw("|| kill $$; }"))
-
 	if action.RemoteGzip && action.Format != sqlformat.Custom {
-		cmd.Push(command.Pipe, "gzip", "--force")
+		// sh has no pipefail, so kill the shell if the dump fails to avoid returning gzip's exit code
+		cmd.Unshift(command.Raw("{"))
+		cmd.Push(command.Raw("|| kill $$; }"), command.Pipe, "gzip", "--force")
 	}
 	slogx.Trace("Finished building command", "cmd", cmd)
 	return cmd, nil

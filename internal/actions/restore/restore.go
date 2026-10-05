@@ -214,9 +214,6 @@ func (action Restore) buildCommand(inputFormat sqlformat.Format) (*command.Build
 	if action.Opts != "" {
 		cmd.PushOpts(command.Split(action.Opts))
 	}
-	cmd.Unshift(command.Raw("{"))
-	cmd.Push(command.Raw("|| { cat >/dev/null; kill $$; }; }"))
-
 	if action.RemoteGzip {
 		cmd.Unshift("gunzip", "--force", command.Pipe)
 	}
