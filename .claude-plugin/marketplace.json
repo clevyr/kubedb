@@ -1,0 +1,16 @@
+{
+  "name": "kubedb",
+  "owner": {
+    "name": "Clevyr"
+  },
+  "metadata": {
+    "description": "Claude Code plugin for kubedb"
+  },
+  "plugins": [
+    {
+      "name": "kubedb",
+      "description": "Teaches agents to use kubedb for databases in Kubernetes",
+      "source": "./contrib/claude"
+    }
+  ]
+}

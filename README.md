@@ -163,6 +163,15 @@ All of the KubeDB subcommands and flags are documented in the [docs](./docs/kube
   kubedb exec
   ```
 
+### Claude Code
+
+KubeDB ships a [Claude Code](https://code.claude.com) plugin that teaches agents to use `kubedb` to query, dump, restore, and port-forward databases instead of running `kubectl exec` one-liners. To install it, run this inside Claude Code:
+
+```
+/plugin marketplace add clevyr/kubedb
+/plugin install kubedb@kubedb
+```
+
 ### Connecting to GKE
 
 1. To connect to a Kubernetes cluster running in GKE,
