@@ -16,11 +16,11 @@ kubedb port-forward [local_port] [flags]
 ### Options
 
 ```
-      --address strings      Local listen address (default [127.0.0.1,::1])
-  -h, --help                 help for port-forward
-      --listen-port uint16   Local listen port (default discovered)
-      --port uint16          Database port (default discovered)
-      --replica              Connect to a read replica instead of the primary (falls back to the primary if none are ready)
+      --address strings        Local listen address (default [127.0.0.1,::1])
+  -h, --help[=true|false]      help for port-forward
+      --listen-port uint16     Local listen port (default discovered)
+      --port uint16            Database port (default discovered)
+      --replica[=true|false]   Connect to a read replica instead of the primary (falls back to the primary if none are ready)
 ```
 
 ### Options inherited from parent commands

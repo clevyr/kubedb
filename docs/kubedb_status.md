@@ -10,7 +10,7 @@ kubedb status [flags]
 
 ```
   -d, --dbname string                   Database name to use (default discovered)
-  -h, --help                            help for status
+  -h, --help[=true|false]               help for status
       --job-pod-labels stringToString   Pod labels to add to the job (default [])
   -p, --password string                 Database password (default discovered)
       --port uint16                     Database port (default discovered)

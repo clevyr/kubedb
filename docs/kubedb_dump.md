@@ -28,27 +28,27 @@ kubedb dump [filename | bucket URI] [flags]
 ### Options
 
 ```
-  -c, --clean                           Clean (drop) database objects before recreating (default true)
-      --create-job                      Create a job that will run the database client (default true)
-      --create-network-policy           Creates a network policy allowing the KubeDB job to talk to the database. (default true)
-  -d, --dbname string                   Database name to use (default discovered)
-  -T, --exclude-table strings           Do NOT dump the specified table(s)
-  -D, --exclude-table-data strings      Do NOT dump data for the specified table(s)
-  -F, --format string                   Output file format (one of gzip, custom, plain) (default "gzip")
-  -h, --help                            help for dump
-      --if-exists                       Use IF EXISTS when dropping objects (default true)
-      --job-pod-labels stringToString   Pod labels to add to the job (default [])
-  -O, --no-owner                        Skip restoration of object ownership in plain-text format (default true)
-      --opts string                     Additional options to pass to the database client command
-  -o, --output string                   Output file path (can also be set using a positional arg)
-  -p, --password string                 Database password (default discovered)
-      --port uint16                     Database port (default discovered)
-      --progress                        Enables the progress bar (default true)
-  -q, --quiet                           Silence remote log output
-      --remote-gzip                     Compress data over the wire. Results in lower bandwidth usage, but higher database load. May improve speed on slow connections. (default true)
-      --replica                         Connect to a read replica instead of the primary (falls back to the primary if none are ready)
-  -t, --table strings                   Dump the specified table(s) only
-  -U, --username string                 Database username (default discovered)
+  -c, --clean[=true|false]                   Clean (drop) database objects before recreating (default true)
+      --create-job[=true|false]              Create a job that will run the database client (default true)
+      --create-network-policy[=true|false]   Creates a network policy allowing the KubeDB job to talk to the database. (default true)
+  -d, --dbname string                        Database name to use (default discovered)
+  -T, --exclude-table strings                Do NOT dump the specified table(s)
+  -D, --exclude-table-data strings           Do NOT dump data for the specified table(s)
+  -F, --format string                        Output file format (one of gzip, custom, plain) (default "gzip")
+  -h, --help[=true|false]                    help for dump
+      --if-exists[=true|false]               Use IF EXISTS when dropping objects (default true)
+      --job-pod-labels stringToString        Pod labels to add to the job (default [])
+  -O, --no-owner[=true|false]                Skip restoration of object ownership in plain-text format (default true)
+      --opts string                          Additional options to pass to the database client command
+  -o, --output string                        Output file path (can also be set using a positional arg)
+  -p, --password string                      Database password (default discovered)
+      --port uint16                          Database port (default discovered)
+      --progress[=true|false]                Enables the progress bar (default true)
+  -q, --quiet[=true|false]                   Silence remote log output
+      --remote-gzip[=true|false]             Compress data over the wire. Results in lower bandwidth usage, but higher database load. May improve speed on slow connections. (default true)
+      --replica[=true|false]                 Connect to a read replica instead of the primary (falls back to the primary if none are ready)
+  -t, --table strings                        Dump the specified table(s) only
+  -U, --username string                      Database username (default discovered)
 ```
 
 ### Options inherited from parent commands
