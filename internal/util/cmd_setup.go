@@ -16,6 +16,7 @@ import (
 	"github.com/clevyr/kubedb/internal/command"
 	"github.com/clevyr/kubedb/internal/config"
 	"github.com/clevyr/kubedb/internal/config/conftypes"
+	"github.com/clevyr/kubedb/internal/consts"
 	"github.com/clevyr/kubedb/internal/discovery"
 	"github.com/clevyr/kubedb/internal/finalizer"
 	"github.com/clevyr/kubedb/internal/kubernetes"
@@ -144,7 +145,7 @@ func DefaultSetup(cmd *cobra.Command, conf *conftypes.Global) error {
 	foundPassword := detectPassword(ctx, conf)
 
 	// Connection details are detected from the primary since replicas may not expose them
-	if conf.Replica && conf.PodName == "" {
+	if useReplica(cmd, conf) {
 		if replica, ok := discovery.FindReplica(ctx, conf.Client, conf.Dialect, conf.DBPod); ok {
 			conf.DBPod = replica
 		}
@@ -165,6 +166,13 @@ func DefaultSetup(cmd *cobra.Command, conf *conftypes.Global) error {
 	}
 
 	return nil
+}
+
+// useReplica reports whether a replica should be preferred over the selected primary.
+// Replica config from the environment or config file is ignored by commands without the flag.
+func useReplica(cmd *cobra.Command, conf *conftypes.Global) bool {
+	return conf.Replica && conf.PodName == "" && !config.IsCompletion &&
+		cmd.Flags().Lookup(consts.FlagReplica) != nil
 }
 
 func detectPassword(ctx context.Context, conf *conftypes.Global) kubernetes.ConfigValue {

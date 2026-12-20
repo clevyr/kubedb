@@ -4,8 +4,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/clevyr/kubedb/internal/config"
 	"github.com/clevyr/kubedb/internal/config/conftypes"
+	"github.com/clevyr/kubedb/internal/consts"
 	"github.com/clevyr/kubedb/internal/kubernetes"
+	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	batchv1 "k8s.io/api/batch/v1"
@@ -95,6 +98,35 @@ func Test_createNamedJob(t *testing.T) {
 				assert.Equal(t, names[len(names)-1], got.Name)
 				assert.Equal(t, got.Name, secretRef.Name)
 			}
+		})
+	}
+}
+
+func Test_useReplica(t *testing.T) {
+	withFlag := &cobra.Command{}
+	withFlag.Flags().Bool(consts.FlagReplica, false, "")
+	withoutFlag := &cobra.Command{}
+
+	tests := []struct {
+		name       string
+		cmd        *cobra.Command
+		conf       conftypes.Global
+		completion bool
+		want       bool
+	}{
+		{"enabled", withFlag, conftypes.Global{Replica: true}, false, true},
+		{"disabled", withFlag, conftypes.Global{}, false, false},
+		{"command without flag", withoutFlag, conftypes.Global{Replica: true}, false, false},
+		{"pod name set", withFlag, conftypes.Global{Replica: true, PodName: "postgresql-0"}, false, false},
+		{"completion", withFlag, conftypes.Global{Replica: true}, true, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			prev := config.IsCompletion
+			config.IsCompletion = tt.completion
+			t.Cleanup(func() { config.IsCompletion = prev })
+
+			assert.Equal(t, tt.want, useReplica(tt.cmd, &tt.conf))
 		})
 	}
 }
