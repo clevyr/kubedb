@@ -1,6 +1,7 @@
 package status
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -111,23 +112,23 @@ func run(cmd *cobra.Command, _ []string) error {
 		os.Exit(1)
 	}
 
-	if res, err := conf.Client.ClientSet.AuthorizationV1().
-		SelfSubjectAccessReviews().
-		Create(cmd.Context(), &authorizationv1.SelfSubjectAccessReview{
-			Spec: authorizationv1.SelfSubjectAccessReviewSpec{
-				ResourceAttributes: &authorizationv1.ResourceAttributes{
-					Namespace: conf.Client.Namespace,
-					Verb:      "create",
-					Group:     "batch",
-					Resource:  "jobs",
-				},
-			},
-		}, metav1.CreateOptions{}); err != nil {
+	if allowed, err := canCreate(cmd.Context(), conf, "batch", "jobs"); err != nil {
 		_, _ = fmt.Fprintln(out, prefixErr, "Job permission check failed:", err.Error())
-	} else if res.Status.Allowed {
+	} else if allowed {
 		_, _ = fmt.Fprintln(out, prefixOk, "Jobs can be created")
 	} else {
 		_, _ = fmt.Fprintln(out, prefixErr, "Missing permission to create jobs")
+	}
+
+	// Jobs store the password in a Secret when it was not discovered from one
+	if conf.Password != "" && conf.PasswordSource == nil {
+		if allowed, err := canCreate(cmd.Context(), conf, "", "secrets"); err != nil {
+			_, _ = fmt.Fprintln(out, prefixErr, "Secret permission check failed:", err.Error())
+		} else if allowed {
+			_, _ = fmt.Fprintln(out, prefixOk, "Secrets can be created")
+		} else {
+			_, _ = fmt.Fprintln(out, prefixErr, "Missing permission to create secrets")
+		}
 	}
 
 	var buf strings.Builder
@@ -164,4 +165,23 @@ func run(cmd *cobra.Command, _ []string) error {
 type dbExecList interface {
 	conftypes.DBExecer
 	conftypes.DBTableLister
+}
+
+func canCreate(ctx context.Context, conf *conftypes.Global, group, resource string) (bool, error) {
+	res, err := conf.Client.ClientSet.AuthorizationV1().
+		SelfSubjectAccessReviews().
+		Create(ctx, &authorizationv1.SelfSubjectAccessReview{
+			Spec: authorizationv1.SelfSubjectAccessReviewSpec{
+				ResourceAttributes: &authorizationv1.ResourceAttributes{
+					Namespace: conf.Client.Namespace,
+					Verb:      "create",
+					Group:     group,
+					Resource:  resource,
+				},
+			},
+		}, metav1.CreateOptions{})
+	if err != nil {
+		return false, err
+	}
+	return res.Status.Allowed, nil
 }
