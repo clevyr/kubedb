@@ -12,6 +12,7 @@ import (
 	"github.com/clevyr/kubedb/internal/kubernetes"
 	"github.com/clevyr/kubedb/internal/util"
 	"k8s.io/client-go/tools/remotecommand"
+	"k8s.io/kubectl/pkg/util/interrupt"
 	"k8s.io/kubectl/pkg/util/term"
 )
 
@@ -33,6 +34,9 @@ func (action Exec) Run(ctx context.Context) error {
 	t := term.TTY{
 		In:  os.Stdin,
 		Out: os.Stdout,
+		// Without a parent, a signal exits the process as soon as the terminal is
+		// restored, before the job is deleted. The context ends the session instead.
+		Parent: interrupt.New(func(os.Signal) {}),
 	}
 	stderr := os.Stderr
 	t.Raw = t.IsTerminalIn()

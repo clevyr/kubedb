@@ -92,7 +92,9 @@ func preRun(cmd *cobra.Command, _ []string) error {
 		return err
 	}
 
-	ctx, cancel := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM, syscall.SIGQUIT)
+	ctx, cancel := signal.NotifyContext(cmd.Context(),
+		os.Interrupt, syscall.SIGTERM, syscall.SIGQUIT, syscall.SIGHUP,
+	)
 	defer finalizer.Add(func(_ error) { cancel() })
 	cmd.SetContext(ctx)
 
