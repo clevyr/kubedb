@@ -5,6 +5,7 @@ import (
 
 	"github.com/clevyr/kubedb/internal/command"
 	"github.com/clevyr/kubedb/internal/config/conftypes"
+	"github.com/clevyr/kubedb/internal/consts"
 	"github.com/clevyr/kubedb/internal/database/sqlformat"
 	"github.com/clevyr/kubedb/internal/kubernetes"
 	"github.com/clevyr/kubedb/internal/kubernetes/filter"
@@ -173,6 +174,11 @@ func (db MongoDB) DumpCommand(conf *conftypes.Dump) *command.Builder {
 		cmd.Push("--quiet")
 	}
 	return cmd
+}
+
+// UnsupportedDumpFilters lists table filters which have no mongodump equivalent.
+func (MongoDB) UnsupportedDumpFilters() []string {
+	return []string{consts.FlagExcludeTableData}
 }
 
 func (db MongoDB) RestoreCommand(conf *conftypes.Restore, _ sqlformat.Format) *command.Builder {

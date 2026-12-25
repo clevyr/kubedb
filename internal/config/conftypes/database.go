@@ -30,6 +30,12 @@ type DBDumper interface {
 	DBFiler
 }
 
+// DBDumpFilterLimiter is implemented by dialects that do not support every table filter.
+// It returns the names of the unsupported dump flags.
+type DBDumpFilterLimiter interface {
+	UnsupportedDumpFilters() []string
+}
+
 type DBExecer interface {
 	Database
 	ExecCommand(conf *Exec) *command.Builder

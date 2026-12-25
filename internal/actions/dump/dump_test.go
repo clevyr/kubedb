@@ -10,9 +10,12 @@ import (
 	"github.com/clevyr/kubedb/internal/command"
 	"github.com/clevyr/kubedb/internal/config/conftypes"
 	"github.com/clevyr/kubedb/internal/database/mariadb"
+	"github.com/clevyr/kubedb/internal/database/meilisearch"
+	"github.com/clevyr/kubedb/internal/database/mongodb"
 	"github.com/clevyr/kubedb/internal/database/postgres"
 	"github.com/clevyr/kubedb/internal/database/sqlformat"
 	"github.com/clevyr/kubedb/internal/kubernetes"
+	"github.com/clevyr/kubedb/internal/util"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	k8s "k8s.io/client-go/kubernetes"
@@ -230,6 +233,38 @@ func TestDump_Run_failedExecDoesNotUpload(t *testing.T) {
 			// Wait for pending requests before checking
 			gcs.Close()
 			assert.Zero(t, uploads.Load())
+		})
+	}
+}
+
+func TestDump_CheckFilters(t *testing.T) {
+	tables := []string{"table1"}
+
+	tests := []struct {
+		name    string
+		dialect conftypes.Database
+		conf    conftypes.Dump
+		wantErr error
+	}{
+		{"meilisearch none", meilisearch.Meilisearch{}, conftypes.Dump{}, nil},
+		{"meilisearch table", meilisearch.Meilisearch{}, conftypes.Dump{Table: tables}, util.ErrNoDumpFilter},
+		{"meilisearch exclude", meilisearch.Meilisearch{}, conftypes.Dump{ExcludeTable: tables}, util.ErrNoDumpFilter},
+		{
+			"meilisearch exclude data",
+			meilisearch.Meilisearch{},
+			conftypes.Dump{ExcludeTableData: tables},
+			util.ErrNoDumpFilter,
+		},
+		{"mongodb exclude", mongodb.MongoDB{}, conftypes.Dump{ExcludeTable: tables}, nil},
+		{"mongodb exclude data", mongodb.MongoDB{}, conftypes.Dump{ExcludeTableData: tables}, util.ErrNoDumpFilter},
+		{"mariadb exclude data", mariadb.MariaDB{}, conftypes.Dump{ExcludeTableData: tables}, nil},
+		{"postgres exclude data", postgres.Postgres{}, conftypes.Dump{ExcludeTableData: tables}, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			action := Dump{Dump: tt.conf}
+			action.Global = &conftypes.Global{Dialect: tt.dialect}
+			require.ErrorIs(t, action.CheckFilters(), tt.wantErr)
 		})
 	}
 }

@@ -6,6 +6,7 @@ import (
 
 	"github.com/clevyr/kubedb/internal/command"
 	"github.com/clevyr/kubedb/internal/config/conftypes"
+	"github.com/clevyr/kubedb/internal/consts"
 	"github.com/clevyr/kubedb/internal/database/sqlformat"
 	"github.com/clevyr/kubedb/internal/kubernetes"
 	"github.com/clevyr/kubedb/internal/kubernetes/filter"
@@ -54,6 +55,11 @@ func (Meilisearch) DumpCommand(conf *conftypes.Dump) *command.Builder {
 		cmd.Unshift(conf.PasswordArg("MEILI_MASTER_KEY"))
 	}
 	return cmd
+}
+
+// UnsupportedDumpFilters lists all table filters, since Meilisearch always dumps the entire instance.
+func (Meilisearch) UnsupportedDumpFilters() []string {
+	return []string{consts.FlagTable, consts.FlagExcludeTable, consts.FlagExcludeTableData}
 }
 
 //go:embed restore.sh

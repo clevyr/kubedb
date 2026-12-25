@@ -355,8 +355,13 @@ func (db Postgres) ExecCommand(conf *conftypes.Exec) *command.Builder {
 	return cmd
 }
 
+// quoteParam quotes each part of an optionally schema-qualified pattern.
+// Patterns that already contain quotes are not changed, which allows names that contain a dot.
 func (Postgres) quoteParam(param string) string {
-	param = `"` + param + `"`
+	if strings.Contains(param, `"`) {
+		return param
+	}
+	param = `"` + strings.ReplaceAll(param, ".", `"."`) + `"`
 	param = strings.ReplaceAll(param, "*", `"*"`)
 	return param
 }

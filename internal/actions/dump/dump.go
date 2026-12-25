@@ -17,6 +17,7 @@ import (
 	"gabe565.com/utils/slogx"
 	"github.com/clevyr/kubedb/internal/command"
 	"github.com/clevyr/kubedb/internal/config/conftypes"
+	"github.com/clevyr/kubedb/internal/consts"
 	"github.com/clevyr/kubedb/internal/database/sqlformat"
 	"github.com/clevyr/kubedb/internal/finalizer"
 	"github.com/clevyr/kubedb/internal/github"
@@ -195,6 +196,27 @@ func (action Dump) Run(ctx context.Context) error {
 			logger.SetLog(
 				action.summary(nil, time.Since(startTime).Truncate(10*time.Millisecond), written.Load(), true),
 			)
+		}
+	}
+	return nil
+}
+
+// CheckFilters returns an error if a table filter is set that the dialect would ignore,
+// since the dump would contain data that was meant to be left out.
+func (action Dump) CheckFilters() error {
+	db, ok := action.Dialect.(conftypes.DBDumpFilterLimiter)
+	if !ok {
+		return nil
+	}
+
+	filters := map[string][]string{
+		consts.FlagTable:            action.Table,
+		consts.FlagExcludeTable:     action.ExcludeTable,
+		consts.FlagExcludeTableData: action.ExcludeTableData,
+	}
+	for _, name := range db.UnsupportedDumpFilters() {
+		if len(filters[name]) != 0 {
+			return fmt.Errorf("%w: %s: --%s", util.ErrNoDumpFilter, action.Dialect.Name(), name)
 		}
 	}
 	return nil

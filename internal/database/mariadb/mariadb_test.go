@@ -103,7 +103,7 @@ func TestMariaDB_DumpCommand(t *testing.T) {
 			"exclude-table",
 			args{
 				&conftypes.Dump{
-					ExcludeTable: []string{"table1", "table2"},
+					ExcludeTable: []string{"table1", "other.table2"},
 					Global:       &conftypes.Global{Host: "1.1.1.1", Database: "d", Username: "u", Password: "p"},
 				},
 			},
@@ -112,8 +112,28 @@ func TestMariaDB_DumpCommand(t *testing.T) {
 				command.Raw(`"$(which mariadb-dump || which mysqldump)"`),
 				"--host=1.1.1.1",
 				"--user=u",
-				"--ignore-table=table1",
-				"--ignore-table=table2",
+				"--ignore-table=d.table1",
+				"--ignore-table=other.table2",
+				"--verbose",
+				command.EndOfOpts,
+				"d",
+			),
+		},
+		{
+			"exclude-table-data",
+			args{
+				&conftypes.Dump{
+					ExcludeTableData: []string{"table1", "other.table2"},
+					Global:           &conftypes.Global{Host: "1.1.1.1", Database: "d", Username: "u", Password: "p"},
+				},
+			},
+			command.NewBuilder(
+				command.NewEnv("MYSQL_PWD", "p"),
+				command.Raw(`"$(which mariadb-dump || which mysqldump)"`),
+				"--host=1.1.1.1",
+				"--user=u",
+				"--ignore-table-data=d.table1",
+				"--ignore-table-data=other.table2",
 				"--verbose",
 				command.EndOfOpts,
 				"d",

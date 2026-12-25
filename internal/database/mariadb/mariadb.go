@@ -138,13 +138,25 @@ func (db MariaDB) ExecCommand(conf *conftypes.Exec) *command.Builder {
 
 const mariaDBDumpCmd command.Raw = `"$(which mariadb-dump || which mysqldump)"`
 
+// qualifyTable adds the database name to a table, which is required by the ignore flags.
+func (MariaDB) qualifyTable(database, table string) string {
+	if database == "" || strings.Contains(table, ".") {
+		return table
+	}
+	return database + "." + table
+}
+
 func (db MariaDB) DumpCommand(conf *conftypes.Dump) *command.Builder {
 	cmd := db.newCmd(conf.Global, mariaDBDumpCmd)
 	if conf.Clean {
 		cmd.Push("--add-drop-table")
 	}
 	for _, table := range conf.ExcludeTable {
-		cmd.Push("--ignore-table=" + table)
+		cmd.Push("--ignore-table=" + db.qualifyTable(conf.Database, table))
+	}
+	for _, table := range conf.ExcludeTableData {
+		// Only supported by MariaDB. mysqldump exits with an error.
+		cmd.Push("--ignore-table-data=" + db.qualifyTable(conf.Database, table))
 	}
 	if !conf.Quiet {
 		cmd.Push("--verbose")

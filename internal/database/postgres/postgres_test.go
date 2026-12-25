@@ -690,6 +690,9 @@ func TestPostgres_quoteParam(t *testing.T) {
 		{"capital", args{"Table"}, `"Table"`},
 		{"wildcard-prefix", args{"*Table"}, `""*"Table"`},
 		{"wildcard", args{"T*ble"}, `"T"*"ble"`},
+		{"schema", args{"public.Table"}, `"public"."Table"`},
+		{"schema wildcard", args{"public.T*"}, `"public"."T"*""`},
+		{"quoted", args{`"public"."my.table"`}, `"public"."my.table"`},
 		{"wildcard-suffix", args{"Table*"}, `"Table"*""`},
 		{"wildcard-both", args{"*Table*"}, `""*"Table"*""`},
 	}

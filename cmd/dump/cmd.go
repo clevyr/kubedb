@@ -134,6 +134,9 @@ func run(cmd *cobra.Command, _ []string) error {
 	if !ok {
 		return fmt.Errorf("%w: %s", util.ErrNoDump, action.Dialect.Name())
 	}
+	if err := action.CheckFilters(); err != nil {
+		return err
+	}
 
 	isDir := action.Output == "" || strings.HasSuffix(action.Output, string(os.PathSeparator)) ||
 		storage.IsCloudDir(action.Output)
