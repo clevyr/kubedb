@@ -154,7 +154,7 @@ func TestMongoDB_ExecCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				"exec",
-				command.Raw(`"$(which mongosh || which mongo)"`),
+				command.Raw(`"$(command -v mongosh || command -v mongo)"`),
 				"--host=1.1.1.1",
 				"--authenticationDatabase=d",
 				"--username=u",
@@ -173,7 +173,7 @@ func TestMongoDB_ExecCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				"exec",
-				command.Raw(`"$(which mongosh || which mongo)"`),
+				command.Raw(`"$(command -v mongosh || command -v mongo)"`),
 				"--host=1.1.1.1",
 				"--authenticationDatabase=d",
 				"--username=u",
@@ -193,7 +193,7 @@ func TestMongoDB_ExecCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				"exec",
-				command.Raw(`"$(which mongosh || which mongo)"`),
+				command.Raw(`"$(command -v mongosh || command -v mongo)"`),
 				"--host=1.1.1.1",
 				"--authenticationDatabase=d",
 				"--username=u",
@@ -208,7 +208,7 @@ func TestMongoDB_ExecCommand(t *testing.T) {
 			args{&conftypes.Exec{Global: &conftypes.Global{Port: 1234}}},
 			command.NewBuilder(
 				"exec",
-				command.Raw(`"$(which mongosh || which mongo)"`),
+				command.Raw(`"$(command -v mongosh || command -v mongo)"`),
 				"--port=1234",
 			),
 		},

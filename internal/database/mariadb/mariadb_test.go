@@ -52,7 +52,7 @@ func TestMariaDB_DumpCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				command.NewEnv("MYSQL_PWD", "p"),
-				command.Raw(`"$(which mariadb-dump || which mysqldump)"`),
+				command.Raw(`"$(command -v mariadb-dump || command -v mysqldump)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--verbose",
@@ -70,7 +70,7 @@ func TestMariaDB_DumpCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				command.NewEnv("MYSQL_PWD", "p"),
-				command.Raw(`"$(which mariadb-dump || which mysqldump)"`),
+				command.Raw(`"$(command -v mariadb-dump || command -v mysqldump)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--add-drop-table",
@@ -89,7 +89,7 @@ func TestMariaDB_DumpCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				command.NewEnv("MYSQL_PWD", "p"),
-				command.Raw(`"$(which mariadb-dump || which mysqldump)"`),
+				command.Raw(`"$(command -v mariadb-dump || command -v mysqldump)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--verbose",
@@ -109,7 +109,7 @@ func TestMariaDB_DumpCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				command.NewEnv("MYSQL_PWD", "p"),
-				command.Raw(`"$(which mariadb-dump || which mysqldump)"`),
+				command.Raw(`"$(command -v mariadb-dump || command -v mysqldump)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--ignore-table=d.table1",
@@ -129,7 +129,7 @@ func TestMariaDB_DumpCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				command.NewEnv("MYSQL_PWD", "p"),
-				command.Raw(`"$(which mariadb-dump || which mysqldump)"`),
+				command.Raw(`"$(command -v mariadb-dump || command -v mysqldump)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--ignore-table-data=d.table1",
@@ -143,7 +143,7 @@ func TestMariaDB_DumpCommand(t *testing.T) {
 			"port",
 			args{&conftypes.Dump{Global: &conftypes.Global{Port: 1234}}},
 			command.NewBuilder(
-				command.Raw(`"$(which mariadb-dump || which mysqldump)"`),
+				command.Raw(`"$(command -v mariadb-dump || command -v mysqldump)"`),
 				"--port=1234",
 				"--verbose",
 			),
@@ -177,7 +177,7 @@ func TestMariaDB_ExecCommand(t *testing.T) {
 			command.NewBuilder(
 				command.NewEnv("MYSQL_PWD", "p"),
 				"exec",
-				command.Raw(`"$(which mariadb || which mysql)"`),
+				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--database=d",
@@ -194,7 +194,7 @@ func TestMariaDB_ExecCommand(t *testing.T) {
 			command.NewBuilder(
 				command.NewEnv("MYSQL_PWD", "p"),
 				"exec",
-				command.Raw(`"$(which mariadb || which mysql)"`),
+				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--database=d",
@@ -212,7 +212,7 @@ func TestMariaDB_ExecCommand(t *testing.T) {
 			command.NewBuilder(
 				command.NewEnv("MYSQL_PWD", "p"),
 				"exec",
-				command.Raw(`"$(which mariadb || which mysql)"`),
+				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--database=d",
@@ -224,7 +224,7 @@ func TestMariaDB_ExecCommand(t *testing.T) {
 			args{&conftypes.Exec{Global: &conftypes.Global{Port: 1234}}},
 			command.NewBuilder(
 				"exec",
-				command.Raw(`"$(which mariadb || which mysql)"`),
+				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--port=1234",
 			),
 		},
@@ -303,7 +303,7 @@ func TestMariaDB_RestoreCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				command.NewEnv("MYSQL_PWD", "p"),
-				command.Raw(`"$(which mariadb || which mysql)"`),
+				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--database=d",
@@ -319,7 +319,7 @@ func TestMariaDB_RestoreCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				command.NewEnv("MYSQL_PWD", "p"),
-				command.Raw(`"$(which mariadb || which mysql)"`),
+				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--database=d",
@@ -335,7 +335,7 @@ func TestMariaDB_RestoreCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				command.NewEnv("MYSQL_PWD", "p"),
-				command.Raw(`"$(which mariadb || which mysql)"`),
+				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--database=d",
@@ -345,7 +345,7 @@ func TestMariaDB_RestoreCommand(t *testing.T) {
 			"port",
 			args{&conftypes.Restore{Global: &conftypes.Global{Port: 1234}}, sqlformat.Plain},
 			command.NewBuilder(
-				command.Raw(`"$(which mariadb || which mysql)"`),
+				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--port=1234",
 			),
 		},

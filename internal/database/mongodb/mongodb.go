@@ -146,7 +146,7 @@ func (db MongoDB) newCmd(conf *conftypes.Global, p ...any) *command.Builder {
 }
 
 func (db MongoDB) ExecCommand(conf *conftypes.Exec) *command.Builder {
-	cmd := db.newCmd(conf.Global, "exec", command.Raw(`"$(which mongosh || which mongo)"`))
+	cmd := db.newCmd(conf.Global, "exec", command.Raw(`"$(command -v mongosh || command -v mongo)"`))
 	if conf.DisableHeaders {
 		cmd.Push("--quiet")
 	}

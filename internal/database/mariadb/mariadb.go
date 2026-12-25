@@ -120,7 +120,7 @@ func (MariaDB) newCmd(conf *conftypes.Global, p ...any) *command.Builder {
 	return cmd
 }
 
-const mariaDBCmd command.Raw = `"$(which mariadb || which mysql)"`
+const mariaDBCmd command.Raw = `"$(command -v mariadb || command -v mysql)"`
 
 func (db MariaDB) ExecCommand(conf *conftypes.Exec) *command.Builder {
 	cmd := db.newCmd(conf.Global, "exec", mariaDBCmd)
@@ -136,7 +136,7 @@ func (db MariaDB) ExecCommand(conf *conftypes.Exec) *command.Builder {
 	return cmd
 }
 
-const mariaDBDumpCmd command.Raw = `"$(which mariadb-dump || which mysqldump)"`
+const mariaDBDumpCmd command.Raw = `"$(command -v mariadb-dump || command -v mysqldump)"`
 
 // qualifyTable adds the database name to a table, which is required by the ignore flags.
 func (MariaDB) qualifyTable(database, table string) string {

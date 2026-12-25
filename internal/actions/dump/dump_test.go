@@ -148,7 +148,7 @@ func Test_buildCommand(t *testing.T) {
 			},
 			command.NewBuilder(
 				command.Raw("{"),
-				command.Raw(`"$(which mariadb-dump || which mysqldump)"`),
+				command.Raw(`"$(command -v mariadb-dump || command -v mysqldump)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--verbose",
@@ -176,7 +176,7 @@ func Test_buildCommand(t *testing.T) {
 				},
 			},
 			command.NewBuilder(
-				command.Raw(`"$(which mariadb-dump || which mysqldump)"`),
+				command.Raw(`"$(command -v mariadb-dump || command -v mysqldump)"`),
 				"--host=1.1.1.1",
 				"--user=u",
 				"--verbose",

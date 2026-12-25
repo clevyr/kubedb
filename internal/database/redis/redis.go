@@ -76,7 +76,7 @@ func (db Redis) FilterPods(ctx context.Context, client kubernetes.KubeClient, po
 		cmd := command.NewBuilder(
 			command.Raw(`REDISCLI_AUTH="${REDIS_PASSWORD:-$VALKEY_PASSWORD}"`),
 			command.Raw(
-				`"$(which redis-cli || which valkey-cli)"`,
+				`"$(command -v redis-cli || command -v valkey-cli)"`,
 			),
 			"-p",
 			command.Raw(`"${REDIS_SENTINEL_PORT:-$VALKEY_SENTINEL_PORT}"`),
@@ -128,7 +128,7 @@ func (db Redis) PasswordEnvs(_ *conftypes.Global) kubernetes.ConfigLookups {
 
 func (Redis) ExecCommand(conf *conftypes.Exec) *command.Builder {
 	cmd := command.NewBuilder(
-		"exec", command.Raw(`"$(which redis-cli || which valkey-cli)"`), "-h", conf.Host,
+		"exec", command.Raw(`"$(command -v redis-cli || command -v valkey-cli)"`), "-h", conf.Host,
 	)
 	if conf.Password != "" {
 		cmd.Unshift(conf.PasswordArg("REDISCLI_AUTH"))
