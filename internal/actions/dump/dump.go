@@ -3,6 +3,7 @@ package dump
 import (
 	"compress/gzip"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -32,6 +33,8 @@ type Dump struct {
 	conftypes.Dump `koanf:",squash"`
 }
 
+var errIncomplete = errors.New("dump did not complete")
+
 //nolint:funlen
 func (action Dump) Run(ctx context.Context) error {
 	errGroup, ctx := errgroup.WithContext(ctx)
@@ -49,15 +52,15 @@ func (action Dump) Run(ctx context.Context) error {
 
 		pr, pw := io.Pipe()
 		f = pw
-		defer func(pw *io.PipeWriter) {
-			_ = pw.Close()
-		}(pw)
+		defer func() {
+			// No-op if the dump completed, since the writer is already closed
+			_ = pw.CloseWithError(errIncomplete)
+		}()
 
 		errGroup.Go(func() error {
-			defer func() {
-				_ = pr.Close()
-			}()
-			return client.PutObject(ctx, pr, action.Output)
+			err := client.PutObject(ctx, pr, action.Output)
+			_ = pr.CloseWithError(err)
+			return err
 		})
 	default:
 		dir := filepath.Dir(action.Output)
@@ -95,11 +98,12 @@ func (action Dump) Run(ctx context.Context) error {
 	defer bar.Close()
 
 	pr, pw := io.Pipe()
-	errGroup.Go(func() error {
+	errGroup.Go(func() (err error) {
 		// Begin database export
-		defer func(pw io.WriteCloser) {
-			_ = pw.Close()
-		}(pw)
+		defer func() {
+			// Readers must see the failure instead of EOF, otherwise a truncated dump would be uploaded
+			_ = pw.CloseWithError(err)
+		}()
 
 		cmd, err := action.buildCommand()
 		if err != nil {
@@ -119,10 +123,10 @@ func (action Dump) Run(ctx context.Context) error {
 		// Gzip locally
 		gzPipeReader, gzPipeWriter := io.Pipe()
 		plainReader := pr
-		errGroup.Go(func() error {
+		errGroup.Go(func() (err error) {
 			defer func() {
-				_ = gzPipeWriter.Close()
-				_ = plainReader.Close()
+				_ = gzPipeWriter.CloseWithError(err)
+				_ = plainReader.CloseWithError(err)
 			}()
 
 			gzw := gzip.NewWriter(gzPipeWriter)
@@ -135,11 +139,14 @@ func (action Dump) Run(ctx context.Context) error {
 	}
 
 	var written atomic.Int64
-	errGroup.Go(func() error {
+	errGroup.Go(func() (err error) {
 		// Begin copying export to local file
-		defer func(pr io.ReadCloser) {
-			_ = pr.Close()
-		}(pr)
+		defer func() {
+			_ = pr.CloseWithError(err)
+			if pw, ok := f.(*io.PipeWriter); ok {
+				_ = pw.CloseWithError(err)
+			}
+		}()
 
 		r := io.Reader(pr)
 		if action.RemoteGzip {

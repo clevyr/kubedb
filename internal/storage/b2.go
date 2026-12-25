@@ -127,13 +127,14 @@ func (b *B2) PutObject(ctx context.Context, r io.Reader, key string) error {
 
 	obj := bucket.Object(u.Path)
 
-	w := obj.NewWriter(ctx)
-	defer func() {
-		_ = w.Close()
-	}()
+	writeCtx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	w := obj.NewWriter(writeCtx)
 
 	_, err = io.Copy(w, r)
 	if err != nil {
+		// Close uploads any buffered data unless the context is canceled first
+		cancel()
 		_ = w.Close()
 		_ = obj.Cancel(ctx)
 		return err
