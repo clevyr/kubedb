@@ -1,6 +1,10 @@
 package dump
 
 import (
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"sync/atomic"
 	"testing"
 
 	"github.com/clevyr/kubedb/internal/command"
@@ -8,8 +12,11 @@ import (
 	"github.com/clevyr/kubedb/internal/database/mariadb"
 	"github.com/clevyr/kubedb/internal/database/postgres"
 	"github.com/clevyr/kubedb/internal/database/sqlformat"
+	"github.com/clevyr/kubedb/internal/kubernetes"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	k8s "k8s.io/client-go/kubernetes"
+	"k8s.io/client-go/rest"
 )
 
 func Test_buildCommand(t *testing.T) {
@@ -182,6 +189,46 @@ func Test_buildCommand(t *testing.T) {
 			got, err := tt.args.conf.buildCommand()
 			tt.wantErr(t, err)
 			assert.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestDump_Run_failedExecDoesNotUpload(t *testing.T) {
+	for _, format := range []sqlformat.Format{sqlformat.Plain, sqlformat.Gzip} {
+		t.Run(format.String(), func(t *testing.T) {
+			kube := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusInternalServerError)
+			}))
+			defer kube.Close()
+
+			var uploads atomic.Int32
+			gcs := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if _, err := io.Copy(io.Discard, r.Body); err != nil {
+					return
+				}
+				uploads.Add(1)
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = io.WriteString(w, `{"bucket":"bucket","name":"dump.sql"}`)
+			}))
+			t.Setenv("STORAGE_EMULATOR_HOST", gcs.URL)
+			t.Setenv("GITHUB_OUTPUT", "")
+
+			conf := &rest.Config{Host: kube.URL}
+			clientSet, err := k8s.NewForConfig(conf)
+			require.NoError(t, err)
+
+			action := Dump{
+				Global: &conftypes.Global{
+					Client:  kubernetes.KubeClient{ClientSet: clientSet, ClientConfig: conf, Namespace: "test"},
+					Dialect: postgres.Postgres{},
+				},
+				Output: "gs://bucket/dump.sql",
+				Format: format}
+			require.Error(t, action.Run(t.Context()))
+
+			// Wait for pending requests before checking
+			gcs.Close()
+			assert.Zero(t, uploads.Load())
 		})
 	}
 }

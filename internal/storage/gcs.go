@@ -123,9 +123,15 @@ func (g *GCS) PutObject(ctx context.Context, r io.Reader, key string) error {
 	}
 	u.Path = strings.TrimLeft(u.Path, "/")
 
+	// Canceling the context aborts the upload if it has not been finalized by Close
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
 	w := g.client.Bucket(u.Host).Object(u.Path).NewWriter(ctx)
-	_, err = io.Copy(w, r)
-	return err
+	if _, err := io.Copy(w, r); err != nil {
+		return err
+	}
+	return w.Close()
 }
 
 func (g *GCS) GetObject(ctx context.Context, key string) (io.ReadCloser, error) {
