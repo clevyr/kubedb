@@ -306,6 +306,7 @@ func TestMariaDB_RestoreCommand(t *testing.T) {
 				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--host=1.1.1.1",
 				"--user=u",
+				mariaDBSandboxFlag,
 				"--database=d",
 			),
 		},
@@ -322,6 +323,7 @@ func TestMariaDB_RestoreCommand(t *testing.T) {
 				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--host=1.1.1.1",
 				"--user=u",
+				mariaDBSandboxFlag,
 				"--database=d",
 			),
 		},
@@ -338,6 +340,7 @@ func TestMariaDB_RestoreCommand(t *testing.T) {
 				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--host=1.1.1.1",
 				"--user=u",
+				mariaDBSandboxFlag,
 				"--database=d",
 			),
 		},
@@ -347,6 +350,7 @@ func TestMariaDB_RestoreCommand(t *testing.T) {
 			command.NewBuilder(
 				command.Raw(`"$(command -v mariadb || command -v mysql)"`),
 				"--port=1234",
+				mariaDBSandboxFlag,
 			),
 		},
 	}

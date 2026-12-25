@@ -173,8 +173,15 @@ func (db MariaDB) DumpCommand(conf *conftypes.Dump) *command.Builder {
 	return cmd
 }
 
+// mariaDBSandboxFlag expands to the flag that stops the client from running shell commands (`\!`)
+// found in a dump. MariaDB and MySQL use different flags, and older clients support neither,
+// so the client's help output is checked. Expands to nothing if unsupported.
+const mariaDBSandboxFlag = `$(` + mariaDBCmd +
+	` --help 2>/dev/null </dev/null | grep -oEm1 -e '--sandbox|--skip-system-command')`
+
 func (db MariaDB) RestoreCommand(conf *conftypes.Restore, _ sqlformat.Format) *command.Builder {
 	cmd := db.newCmd(conf.Global, mariaDBCmd)
+	cmd.Push(mariaDBSandboxFlag)
 	if conf.Database != "" {
 		cmd.Push("--database=" + conf.Database)
 	}
