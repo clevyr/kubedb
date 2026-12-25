@@ -66,7 +66,8 @@ func (MariaDB) UserDefault() string { return "root" }
 
 func (db MariaDB) DatabaseDropQuery(database string) string {
 	database = db.quoteIdentifier(database)
-	return "set FOREIGN_KEY_CHECKS=0; create or replace database " + database + "; set FOREIGN_KEY_CHECKS=1; use " + database + ";"
+	// MySQL does not support "create or replace database"
+	return "set FOREIGN_KEY_CHECKS=0; drop database if exists " + database + "; create database " + database + "; set FOREIGN_KEY_CHECKS=1; use " + database + ";"
 }
 
 func (MariaDB) PodFilters() filter.Filter {

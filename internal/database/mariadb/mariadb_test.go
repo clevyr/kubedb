@@ -22,7 +22,7 @@ func TestMariaDB_DatabaseDropQuery(t *testing.T) {
 		{
 			"database",
 			args{"database"},
-			"set FOREIGN_KEY_CHECKS=0; create or replace database `database`; set FOREIGN_KEY_CHECKS=1; use `database`;",
+			"set FOREIGN_KEY_CHECKS=0; drop database if exists `database`; create database `database`; set FOREIGN_KEY_CHECKS=1; use `database`;",
 		},
 	}
 	for _, tt := range tests {
