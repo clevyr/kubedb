@@ -21,6 +21,7 @@ import (
 	"github.com/clevyr/kubedb/internal/database/sqlformat"
 	"github.com/clevyr/kubedb/internal/finalizer"
 	"github.com/clevyr/kubedb/internal/kubernetes"
+	"github.com/clevyr/kubedb/internal/log/mask"
 	"github.com/clevyr/kubedb/internal/notifier"
 	"github.com/clevyr/kubedb/internal/progressbar"
 	"github.com/clevyr/kubedb/internal/storage"
@@ -357,7 +358,7 @@ func (action Restore) summary(err error, took time.Duration, written int64, plai
 		Row("File", tui.InPath(action.Input)).
 		Row("Took", took.String())
 	if err != nil {
-		t.Row("Error", tui.ErrStyle().Render(err.Error()))
+		t.Row("Error", tui.ErrStyle().Render(mask.String(err.Error())))
 	} else {
 		t.Row("Size", bytefmt.Encode(written))
 	}

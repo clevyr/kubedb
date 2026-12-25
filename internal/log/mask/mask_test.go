@@ -2,9 +2,11 @@ package mask
 
 import (
 	"log/slog"
+	"net/url"
 	"strings"
 	"testing"
 
+	"github.com/clevyr/kubedb/internal/command"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -14,6 +16,33 @@ func TestMasker_Add(t *testing.T) {
 	assert.Equal(t, []string{"test"}, masker.masks)
 	masker.Add("another")
 	assert.Equal(t, []string{"test", "another"}, masker.masks)
+}
+
+func TestMasker_String(t *testing.T) {
+	const password = "it's a p&ss"
+	masker := &Masker{}
+	masker.Add(password)
+
+	cmd := command.NewBuilder(command.NewEnv("PGPASSWORD", password), "psql").String()
+	tests := []struct {
+		name string
+		str  string
+		want string
+	}{
+		{"unrelated", "connection refused", "connection refused"},
+		{"raw", "password: " + password, "password: ***"},
+		{"shell command", cmd, "PGPASSWORD='***' psql"},
+		{
+			"exec url",
+			"https://k8s/exec?" + url.Values{"command": {cmd}}.Encode(),
+			"https://k8s/exec?command=PGPASSWORD%3D%27***%27+psql",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, masker.String(tt.str))
+		})
+	}
 }
 
 func TestMasker_MaskAttr(t *testing.T) {

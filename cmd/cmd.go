@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"runtime/debug"
 	"syscall"
+	"time"
 
 	"github.com/clevyr/kubedb/cmd/dump"
 	"github.com/clevyr/kubedb/cmd/exec"
@@ -109,6 +111,14 @@ func preRun(cmd *cobra.Command, _ []string) error {
 			}
 
 			finalizer.Add(func(err error) {
+				ctx := ctx
+				if ctx.Err() != nil {
+					// Report interrupted commands, but don't delay the exit for long
+					var cancel context.CancelFunc
+					ctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+					defer cancel()
+				}
+
 				if err := handler.Finished(ctx, err); err != nil {
 					slog.Error("Notifications ping finished failed", "error", err)
 				}
@@ -136,7 +146,9 @@ func Execute(cmd *cobra.Command) (err error) {
 		cmd = New()
 	}
 
-	defer finalizer.PostRun(err)
+	defer func() {
+		finalizer.PostRun(err)
+	}()
 	defer func() {
 		if msg := recover(); msg != nil {
 			slog.Error("Recovered from panic", "error", msg)

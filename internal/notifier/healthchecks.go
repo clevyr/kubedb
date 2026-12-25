@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/clevyr/kubedb/internal/log/mask"
 	"github.com/google/uuid"
 	"golang.org/x/time/rate"
 )
@@ -123,7 +124,7 @@ func (h *Healthchecks) Finished(ctx context.Context, err error) error {
 		return h.SendStatus(ctx, StatusSuccess, h.log)
 	}
 
-	msg := "Error: " + err.Error()
+	msg := "Error: " + mask.String(err.Error())
 	if h.log != "" {
 		msg += "\n\n" + h.log
 	}

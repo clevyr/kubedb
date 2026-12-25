@@ -21,6 +21,7 @@ import (
 	"github.com/clevyr/kubedb/internal/finalizer"
 	"github.com/clevyr/kubedb/internal/github"
 	"github.com/clevyr/kubedb/internal/kubernetes"
+	"github.com/clevyr/kubedb/internal/log/mask"
 	"github.com/clevyr/kubedb/internal/notifier"
 	"github.com/clevyr/kubedb/internal/progressbar"
 	"github.com/clevyr/kubedb/internal/storage"
@@ -228,7 +229,7 @@ func (action Dump) summary(err error, took time.Duration, written int64, plain b
 		Row("File", tui.OutPath(action.Output)).
 		Row("Took", took.String())
 	if err != nil {
-		t.Row("Error", tui.ErrStyle().Render(err.Error()))
+		t.Row("Error", tui.ErrStyle().Render(mask.String(err.Error())))
 	} else {
 		t.Row("Size", bytefmt.Encode(written))
 	}

@@ -3,6 +3,8 @@ package mask
 import (
 	"fmt"
 	"log/slog"
+	"net/url"
+	"slices"
 	"strings"
 	"sync"
 )
@@ -18,7 +20,15 @@ type Masker struct {
 func (m *Masker) Add(masks ...string) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	m.masks = append(m.masks, masks...)
+	for _, v := range masks {
+		// Exec errors can contain the request URL, where the shell-quoted command is query-escaped
+		quoted := strings.ReplaceAll(v, "'", `'"'"'`)
+		for _, variant := range []string{v, quoted, url.QueryEscape(v), url.QueryEscape(quoted)} {
+			if !slices.Contains(m.masks, variant) {
+				m.masks = append(m.masks, variant)
+			}
+		}
+	}
 }
 
 func Add(masks ...string) {
@@ -42,6 +52,16 @@ func (m *Masker) MaskAttr(_ []string, attr slog.Attr) slog.Attr {
 
 func MaskAttr(groups []string, attr slog.Attr) slog.Attr { //nolint:revive
 	return Default.MaskAttr(groups, attr)
+}
+
+// String returns str with any masked values replaced.
+func (m *Masker) String(str string) string {
+	str, _ = m.replace(str)
+	return str
+}
+
+func String(str string) string {
+	return Default.String(str)
 }
 
 func (m *Masker) replace(str string) (string, bool) {

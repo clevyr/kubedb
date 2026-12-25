@@ -223,7 +223,8 @@ func TestDump_Run_failedExecDoesNotUpload(t *testing.T) {
 					Dialect: postgres.Postgres{},
 				},
 				Output: "gs://bucket/dump.sql",
-				Format: format}
+				Format: format,
+			}
 			require.Error(t, action.Run(t.Context()))
 
 			// Wait for pending requests before checking
