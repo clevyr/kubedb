@@ -9,6 +9,7 @@ import (
 	"gabe565.com/utils/slogx"
 	"gabe565.com/utils/termx"
 	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/term"
 )
 
 // HasDarkBackground reports whether the terminal has a dark background.
@@ -17,7 +18,8 @@ import (
 // detection of the stdin stream.
 //
 //nolint:gochecknoglobals
-var HasDarkBackground = lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
+var HasDarkBackground = !term.IsTerminal(os.Stdin.Fd()) || !term.IsTerminal(os.Stdout.Fd()) ||
+	lipgloss.HasDarkBackground(os.Stdin, os.Stdout)
 
 //nolint:gochecknoglobals
 var lightDark = lipgloss.LightDark(HasDarkBackground)
